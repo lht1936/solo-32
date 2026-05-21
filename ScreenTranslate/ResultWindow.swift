@@ -4,8 +4,7 @@ import AVFoundation
 
 class ResultWindow: NSWindow {
     private var hostingView: NSHostingView<ResultContentView>!
-    private var originalText = ""
-    private var translatedText = ""
+    private let viewModel = ResultViewModel()
     private let speechSynthesizer = AVSpeechSynthesizer()
     
     override init(contentRect: NSRect, styleMask style: NSWindow.StyleMask, backing backingStoreType: NSWindow.BackingStoreType, defer flag: Bool) {
@@ -35,6 +34,7 @@ class ResultWindow: NSWindow {
     
     private func setupContent() {
         let contentView = ResultContentView(
+            viewModel: viewModel,
             onClose: { [weak self] in self?.close() },
             onSpeakOriginal: { [weak self] in self?.speakOriginal() },
             onSpeakTranslation: { [weak self] in self?.speakTranslation() },
@@ -49,18 +49,16 @@ class ResultWindow: NSWindow {
     }
     
     func updateResult(original: String, translation: String) {
-        originalText = original
-        translatedText = translation
-        hostingView.rootView.originalText = original
-        hostingView.rootView.translatedText = translation
+        viewModel.originalText = original
+        viewModel.translatedText = translation
     }
     
     private func speakOriginal() {
-        speak(text: originalText)
+        speak(text: viewModel.originalText)
     }
     
     private func speakTranslation() {
-        speak(text: translatedText)
+        speak(text: viewModel.translatedText)
     }
     
     private func speak(text: String) {
@@ -73,12 +71,12 @@ class ResultWindow: NSWindow {
     
     private func copyOriginal() {
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(originalText, forType: .string)
+        NSPasteboard.general.setString(viewModel.originalText, forType: .string)
     }
     
     private func copyTranslation() {
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(translatedText, forType: .string)
+        NSPasteboard.general.setString(viewModel.translatedText, forType: .string)
     }
     
     override func keyDown(with event: NSEvent) {
@@ -88,9 +86,13 @@ class ResultWindow: NSWindow {
     }
 }
 
+class ResultViewModel: ObservableObject {
+    @Published var originalText = ""
+    @Published var translatedText = ""
+}
+
 struct ResultContentView: View {
-    var originalText = ""
-    var translatedText = ""
+    @ObservedObject var viewModel: ResultViewModel
     let onClose: () -> Void
     let onSpeakOriginal: () -> Void
     let onSpeakTranslation: () -> Void
@@ -135,7 +137,7 @@ struct ResultContentView: View {
                             }
                             .buttonStyle(.plain)
                         }
-                        Text(originalText)
+                        Text(viewModel.originalText)
                             .font(.body)
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -161,7 +163,7 @@ struct ResultContentView: View {
                             }
                             .buttonStyle(.plain)
                         }
-                        Text(translatedText)
+                        Text(viewModel.translatedText)
                             .font(.body)
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
